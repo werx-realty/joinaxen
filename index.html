@@ -137,7 +137,6 @@ tbody tr:hover{background:rgba(200,167,95,.06)}
 .kc small{color:var(--muted)}
 .col.over{border-color:var(--gold)}
 .ndot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.8);margin:0 6px;vertical-align:middle}
-.main.lightbox .card,.main.lightbox .gauge{--text:#16161a;--muted:#5e5e6a;--bg:#f3f3f5;color:#16161a}
 </style>
 </head>
 <body class="t-darker">
@@ -159,8 +158,6 @@ tbody tr:hover{background:rgba(200,167,95,.06)}
     <div class="themes" id="accents"></div>
     <label style="margin-top:12px">Gauge dot color</label>
     <div class="themes" id="dots"></div>
-    <label style="margin-top:12px">Box color</label>
-    <div class="themes" id="boxes"></div>
     <label style="margin-top:12px">Work area background</label>
     <div class="themes" id="works"></div>
     <button class="btn gold" style="width:100%;margin-top:14px" onclick="togglePop()">Done</button>
@@ -2837,23 +2834,19 @@ function togglePop(){document.getElementById('pop').classList.toggle('on')}
 function wheel(label,val,fn){return `<label class="sw" title="Color wheel" style="grid-column:span 4;display:flex;align-items:center;justify-content:center;gap:8px;margin:0;text-transform:none;letter-spacing:0;font-size:12px;color:var(--text);height:32px;cursor:pointer">🎨 ${label} <input type="color" value="${val}" oninput="${fn}(this.value)" onchange="render();document.querySelectorAll('#pop .sw.on').forEach(e=>e.classList.remove('on'))" style="width:36px;height:22px;padding:0;border:0;background:none;cursor:pointer"></label>`}
 function lum(h){const n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255}
 function setThemeC(c){S.theme='custom';S.themeC=c;applyTheme(true);save()}
-const BOXES=['','#000000','#111114','#1c1c22','#2a2b30','#3a3b42','#e9e9ee','#ffffff'];
-function setBoxC(c){S.box=c;applyTheme(true);save()}
 function setWorkC(c){S.work=c;applyTheme(true);save()}
 function setDotC(c){S.dot=c;applyTheme(true);save()}
 function setAccC(c){S.accent=c;applyTheme(true);save()}
 function applyTheme(live){document.body.className='t-'+S.theme;const bs=document.body.style;['--bg','--panel','--card','--line','--text','--muted'].forEach(k=>bs.removeProperty(k));
   if(S.theme==='custom'&&S.themeC){const c=S.themeC,lt=lum(c)>.55,m=lt?'#fff':'#fff';bs.setProperty('--bg',c);bs.setProperty('--panel',lt?`color-mix(in srgb, ${c} 40%, #fff)`:`color-mix(in srgb, ${c} 90%, #fff)`);bs.setProperty('--card',lt?`color-mix(in srgb, ${c} 25%, #fff)`:`color-mix(in srgb, ${c} 85%, #fff)`);bs.setProperty('--line',lt?`color-mix(in srgb, ${c} 80%, #000)`:`color-mix(in srgb, ${c} 75%, #fff)`);bs.setProperty('--text',lt?'#16161a':'#ececf0');bs.setProperty('--muted',lt?'#5e5e6a':'#a3a3ad')}
   const ac=S.accent||'#c8a75f';document.documentElement.style.setProperty('--gold',ac);document.documentElement.style.setProperty('--gold2',`color-mix(in srgb, ${ac} 80%, #fff)`);
-  {const ms=document.querySelector('.main').style;ms.setProperty('--work',S.work||'var(--bg)');['--card','--line','--text','--muted'].forEach(k=>ms.removeProperty(k));
-   if(S.box){const lt=lum(S.box)>.55;ms.setProperty('--card',S.box);ms.setProperty('--line',lt?`color-mix(in srgb, ${S.box} 85%, #000)`:`color-mix(in srgb, ${S.box} 80%, #fff)`);}document.querySelector('.main').classList.toggle('lightbox',!!S.box&&lum(S.box)>.55)}
+  document.querySelector('.main').style.setProperty('--work',S.work||'var(--bg)');
   document.documentElement.style.setProperty('--dot',S.dot||ac);
   finderTheme();
   if(live)return;
   document.getElementById('dots').innerHTML=DOTS.map(c=>`<div class="sw ${(S.dot||'')===c?'on':''}" title="${c||'Match accent'}" style="background:${c||'linear-gradient(135deg,var(--gold) 50%,var(--panel) 50%)'}" onclick="S.dot='${c}';applyTheme();save()"></div>`).join('')+wheel('Custom dot',S.dot||ac,'setDotC');
   document.getElementById('accents').innerHTML=ACCENTS.map(c=>`<div class="sw ${ac===c?'on':''}" title="${c}" style="background:${c}" onclick="S.accent='${c}';applyTheme();render()"></div>`).join('')+wheel('Custom accent',ac,'setAccC');
   document.getElementById('themes').innerHTML=Object.entries(THEMES).map(([k,c])=>`<div class="sw ${S.theme===k?'on':''}" title="${k}" style="background:${c}" onclick="S.theme='${k}';applyTheme();save()"></div>`).join('')+wheel('Custom theme',S.themeC||'#1a1a20','setThemeC');
-  document.getElementById('boxes').innerHTML=BOXES.map(c=>`<div class="sw ${(S.box||'')===c?'on':''}" title="${c||'Match theme'}" style="background:${c||'linear-gradient(135deg,var(--card) 50%,var(--panel) 50%)'}" onclick="S.box='${c}';applyTheme();save()"></div>`).join('')+wheel('Custom box',S.box||'#17171b','setBoxC');
   document.getElementById('works').innerHTML=WORKS.map(c=>`<div class="sw ${S.work===c?'on':''}" title="${c||'Match theme'}" style="background:${c||'linear-gradient(135deg,var(--bg) 50%,var(--panel) 50%)'}" onclick="S.work='${c}';applyTheme();save()"></div>`).join('')+wheel('Custom work area',S.work||'#101014','setWorkC')}
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.getElementById('modal').classList.contains('on'))closeModal();else if(openId)closeSlide()}});
