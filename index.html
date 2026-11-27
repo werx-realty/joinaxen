@@ -2548,7 +2548,7 @@ function renderGauges(){const c=counts();
     return `<div class="gauge" onclick="_g[${i}]();render()"><div class="lb">${it[0]}</div>${gaugeSVG(g?v:it[1],g?max:(it[1]?it[1]:0),it[1])}<div class="sub">${g?`${v} / ${g.target} goal · ${daysLeft(g)}d left`:'&nbsp;'}</div></div>`}).join('')}
 
 /* ---------- nav ---------- */
-const NAV=[['dashboard','◉','Dashboard'],['agents','☰','Agents'],['los','$','Loan Officers'],['teams','◈','Teams'],['offices','▣','Offices'],['goals','◎','Goals'],['link','⌁','Recruit Link'],['slide','▶','Agent Slide'],['finder','⌖','Agent Finder'],['templates','▤','Task Templates']];
+const NAV=[['dashboard','◉','Dashboard'],['agents','☰','Agents'],['teams','◈','Teams'],['offices','▣','Offices'],['los','$','Loan Officers'],['goals','◎','Goals'],['link','⌁','Recruit Link'],['slide','▶','Agent Slide'],['finder','⌖','Agent Finder'],['templates','▤','Task Templates']];
 function renderNav(){const c=counts();const ct={agents:c.total,los:c.los,teams:c.teams,offices:c.offices,goals:S.goals.length,templates:S.templates.length};
   document.getElementById('nav').innerHTML=NAV.map(n=>`<button class="${view===n[0]?'on':''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${n[2]}<span class="ct">${n[0]==='agents'&&newLeads()?'<i class="ndot"></i>':''}${ct[n[0]]??''}</span></button>`).join('')}
 function go(v){view=v;filter='All';search='';render()}
