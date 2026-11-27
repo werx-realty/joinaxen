@@ -124,15 +124,24 @@ footer{border-top:1px solid var(--line);padding:30px 0;color:var(--mute);font-si
 .light .fbox{color:#fff}
 .light.soft{background:#f4f7ff}.light.soft .card{background:#fff}
 </style>
+<style>
+.bkm{position:fixed;inset:0;z-index:9999;background:rgba(3,8,22,.78);backdrop-filter:blur(6px);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:40px 16px}
+.bkm.on{display:flex}.bkm .box{width:100%;max-width:1000px;position:relative}
+.bkm .x{position:absolute;top:-14px;right:-6px;width:38px;height:38px;border-radius:50%;border:0;background:#fff;color:#0a1838;font-size:20px;cursor:pointer;z-index:2;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.bkm iframe{width:100%;height:640px;border:0;display:block;border-radius:16px}
+.bkbtn{font-size:13px;font-weight:600;padding:8px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.35);color:#fff;margin-right:10px;background:transparent;cursor:pointer;font-family:inherit}
+.bkbtn:hover{border-color:#fff}
+@media(max-width:700px){.bkbtn{font-size:12px;padding:7px 11px;margin-right:6px}.bkm{padding:28px 8px}}
+</style>
 </head>
 <body>
-<header class="top"><div class="wrap"><img class="logo" src="werx-logo.png" alt="Werx Realty"><small>at AXEN Realty</small><a class="cta sm" href="#join">Join now →</a></div></header>
+<header class="top"><div class="wrap"><img class="logo" src="werx-logo.png" alt="Werx Realty"><small>at AXEN Realty</small><a class="bkbtn" style="margin-left:auto" href="#book">📅 Book a call</a><a class="cta sm" style="margin-left:0" href="#join">Join now →</a></div></header>
 
 <div class="hero"><div class="wrap grid">
   <div>
     <h1>Keep <em>100%</em> of your commission. Cap at <em>$4K.</em></h1>
     <p class="lead">No split — not on your first deal, not on your fiftieth. A flat $500 a file that stops at $4,000 a year, a coordinator on every sale, and rev share five levels deep.</p>
-    <div class="btns"><a class="cta" href="#join">Join Anthony's team →</a><a class="ghost" href="#math">See the math</a></div>
+    <div class="btns"><a class="cta" href="#join">Join Anthony's team →</a><a class="ghost" href="#book">📅 Book a call</a></div>
     <div class="trust"><span>$0 to sign up</span><span>No long contract</span><span>Your contacts stay yours</span></div>
   </div>
   <div class="cap">
@@ -246,6 +255,13 @@ footer{border-top:1px solid var(--line);padding:30px 0;color:var(--mute);font-si
   </div>
 </div></section>
 
+<section id="book" class="alt"><div class="wrap">
+  <div class="eyebrow">Rather talk first?</div>
+  <h2>Book a 30-minute call with me.</h2>
+  <p class="intro">No pressure — we'll look at your numbers and you'll know in one call if AXEN makes sense.</p>
+  <iframe id="bkInline" src="/book/?embed=1" title="Book a call with Anthony" loading="lazy" style="width:100%;height:640px;border:0;display:block;border-radius:16px"></iframe>
+</div></section>
+
 <section id="join" class="light"><div class="wrap form">
   <div>
     <div class="eyebrow">Let's talk</div>
@@ -302,7 +318,14 @@ async function send(e){e.preventDefault();const f=e.target,b=f.querySelector('bu
   const [a,c]=await Promise.all([sb,em]);
   if(!a&&!c){b.disabled=false;b.textContent='Send — keep 100% →';m.style.color='#ff9a9a';m.textContent='Something went wrong. Please try again.';return}
   if(choice==='Join AXEN')window.open('https://www.axenportal.com/join/anthony-kessler','_blank');
-  document.getElementById('fbox').innerHTML=`<div class="done"><b>Thanks, ${(d.name||'').split(' ')[0].replace(/[<>&]/g,'')}!</b><p class="intro" style="margin:0 auto">${choice==='Join AXEN'?'The AXEN sign-up opened in a new tab. I\'ll follow up personally too.':'I\'ll reach out soon to get you set up.'}</p><p style="margin-top:18px"><a class="ghost" href="https://www.axenportal.com/why-axen/anthony-kessler" target="_blank" rel="noopener">Join a Why AXEN call</a></p></div>`}
+  document.getElementById('fbox').innerHTML=`<div class="done"><b>Thanks, ${(d.name||'').split(' ')[0].replace(/[<>&]/g,'')}!</b><p class="intro" style="margin:0 auto">${choice==='Join AXEN'?'The AXEN sign-up opened in a new tab. I\'ll follow up personally too.':'I\'ll reach out soon to get you set up.'}</p><p style="margin-top:18px"><a class="ghost" href="#book" onclick="document.getElementById(\'book\').scrollIntoView({behavior:\'smooth\'})">Book a call with me</a></p></div>`}
+</script>
+<div class="bkm" id="bkm" onclick="if(event.target===this)closeBook()"><div class="box"><button class="x" onclick="closeBook()" aria-label="Close">×</button><iframe id="bkf" title="Book a call with Anthony" loading="lazy"></iframe></div></div>
+<script>
+function openBook(e){e&&e.preventDefault();const f=document.getElementById('bkf');if(!f.src)f.src='/book/?embed=1';document.getElementById('bkm').classList.add('on')}
+function closeBook(){document.getElementById('bkm').classList.remove('on')}
+addEventListener('message',e=>{if(e.data&&e.data.bookH){document.querySelectorAll('#bkf,#bkInline').forEach(f=>f.style.height=(e.data.bookH+4)+'px')}});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeBook()});
 </script>
 </body>
 </html>
