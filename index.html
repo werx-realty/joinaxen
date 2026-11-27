@@ -2666,7 +2666,7 @@ window.crmFinder={has:lic=>S.people.some(p=>String(p.license||'')===String(lic))
   add:o=>{if(window.crmFinder.has(o.license))return false;S.people.unshift(Object.assign({id:uid(),type:'agent',name:'',phone:'',email:'',brokerage:'',license:'',deals:'',volume:'',years:'',stage:'Prospecting',teamId:'',officeId:'',sponsorId:'',source:'',info:'',notes:[],tasks:[],calls:[],created:Date.now()},o));save();renderNav();renderGauges();return true}};
 
 /* ---------- Agent Slide ---------- */
-const SLIDE_URL='https://axenslide.vercel.app',SB_URL='https://qvwwmowymctpezmumksr.supabase.co',SB_KEY='sb_publishable_HnxlI7PjlljeQ3wHk09FcQ_6MANPOG3',SB_CRM='677a95943520147a5c085974a36e289d';
+const SLIDE_URL='https://joinaxen.vercel.app/slide/',SB_URL='https://qvwwmowymctpezmumksr.supabase.co',SB_KEY='sb_publishable_HnxlI7PjlljeQ3wHk09FcQ_6MANPOG3',SB_CRM='677a95943520147a5c085974a36e289d';
 function newLeads(){return S.people.filter(p=>p.newLead).length}
 function vSlide(){S.slideSends=S.slideSends||[];const n=S.people.filter(p=>/Agent Slide/.test(p.source||'')).length;
   return `<div class="card" style="margin-bottom:14px"><div class="row" style="margin-bottom:10px"><b style="font-size:15px">Why AXEN — recruiting slide</b><span class="muted" style="font-size:12px">${n} sign-ups from the slide · ${S.slideSends.length} emailed</span><span class="muted" style="font-size:12px;margin-left:auto" id="slideSync">${S.slideSync?'Checked '+new Date(S.slideSync).toLocaleTimeString():''}</span></div>
