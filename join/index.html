@@ -111,6 +111,18 @@ footer{border-top:1px solid var(--line);padding:30px 0;color:var(--mute);font-si
 @media(max-width:900px){.hero .grid,.check,.form{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.cards,.who,.steps{grid-template-columns:1fr}.honest{grid-template-columns:1fr}.top small{display:none}.hero{padding:56px 0}section{padding:64px 0}.lv{flex-wrap:wrap}.lv div{min-width:30%}
 .mbar{display:flex;position:fixed;bottom:0;left:0;right:0;padding:12px 16px;background:rgba(5,11,31,.92);backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:30}.mbar .cta{width:100%}body{padding-bottom:76px}}
 @media(max-width:520px){.stats,.pick,.f2{grid-template-columns:1fr}.cap .big{font-size:64px}}
+.light{background:#fff;color:#0a1838}
+.light .eyebrow{color:var(--blue)}
+.light .intro,.light .note,.light .card p,.light .stat p,.light .faq p{color:#5b6684}
+.light .stat,.light .card{background:#f4f7ff;border-color:#e3e9f7;box-shadow:0 10px 30px rgba(10,24,56,.06)}
+.light .stat b{color:#0a1838}.light .stat:first-child b,.light .stat:nth-child(2) b{color:var(--blue)}
+.light .card .ic{background:rgba(47,107,255,.12)}
+.light .tbl{background:#fff;border-color:#e3e9f7;box-shadow:0 20px 50px rgba(10,24,56,.08)}
+.light th{color:#7a84a0;border-color:#e3e9f7}.light td{border-color:#eef2fa}
+.light tr.us td{background:rgba(47,107,255,.08);color:#0a1838}.light tr.us td.n{color:var(--blue)}
+.light .faq details{border-color:#e3e9f7}.light .faq summary:after{color:var(--blue)}
+.light .fbox{color:#fff}
+.light.soft{background:#f4f7ff}.light.soft .card{background:#fff}
 </style>
 </head>
 <body>
@@ -133,7 +145,7 @@ footer{border-top:1px solid var(--line);padding:30px 0;color:var(--mute);font-si
   </div>
 </div></div>
 
-<section><div class="wrap">
+<section class="light"><div class="wrap">
   <div class="eyebrow">The short version</div>
   <h2>Everything that matters, in 30 seconds.</h2>
   <p class="intro">Built for agents who are tired of handing over a bigger check the better they do.</p>
@@ -158,7 +170,7 @@ footer{border-top:1px solid var(--line);padding:30px 0;color:var(--mute);font-si
   </div>
 </div></section>
 
-<section><div class="wrap">
+<section class="light soft"><div class="wrap">
   <div class="eyebrow">Side by side</div>
   <h2>12 deals at $10K. What each one takes.</h2>
   <p class="intro">What you'd pay your brokerage in a year, coordinator included.</p>
@@ -189,7 +201,7 @@ footer{border-top:1px solid var(--line);padding:30px 0;color:var(--mute);font-si
   </div>
 </div></section>
 
-<section><div class="wrap">
+<section class="light"><div class="wrap">
   <div class="eyebrow">People behind you</div>
   <h2>A real person on every file.</h2>
   <p class="intro">You sell. The team handles the rest.</p>
@@ -211,7 +223,7 @@ footer{border-top:1px solid var(--line);padding:30px 0;color:var(--mute);font-si
   <p class="note">$200 a level on Elite. Pays while a closing carries a file fee. Not a promise of income.</p>
 </div></section>
 
-<section><div class="wrap">
+<section class="light soft"><div class="wrap">
   <div class="eyebrow">Straight talk</div>
   <h2>Where we're not the best — so you hear it from us.</h2>
   <p class="intro">Nobody's best at everything.</p>
@@ -234,7 +246,7 @@ footer{border-top:1px solid var(--line);padding:30px 0;color:var(--mute);font-si
   </div>
 </div></section>
 
-<section id="join"><div class="wrap form">
+<section id="join" class="light"><div class="wrap form">
   <div>
     <div class="eyebrow">Let's talk</div>
     <h2>Join my team — or just join AXEN.</h2>
