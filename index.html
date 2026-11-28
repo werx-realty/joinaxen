@@ -2722,11 +2722,11 @@ function blUpload(f){if(!f)return;const r=new FileReader();r.onload=()=>{const b
   if(/src=["'](?!https?:|data:|cid:)[^"']+/i.test(b.html))toast('Heads up: some images use local file paths — they won’t show in emails. Use full https:// image links.')};r.readAsText(f)}
 async function blApi(body){const r=await fetch(BL_FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({k:SB_CRM,...body})});const j=await r.json().catch(()=>({error:'Network error'}));if(!r.ok&&!j.error)j.error='Error '+r.status;return j}
 async function blPin(){if(S.blastPin){const c=await blApi({action:'checkPin',pin:S.blastPin});if(c.ok)return S.blastPin;S.blastPin='';save()}
-  const st=await blApi({action:'pinStatus'});if(st.error){toast(st.error);return null}
+  const st=await blApi({action:'pinStatus'});if(st.error){const m=document.getElementById('blMsg');if(m)m.innerHTML='<span style="color:var(--red)">'+esc(st.error)+'</span>';toast(st.error);return null}
   if(!st.set){const p=prompt('Create a 4–8 digit PIN for sending email blasts (protects your sending):');if(!p)return null;const r=await blApi({action:'setPin',pin:p.trim()});if(r.error){toast(r.error);return null}S.blastPin=p.trim();save();return S.blastPin}
   const p=prompt('Enter your email blast PIN:');if(!p)return null;const c=await blApi({action:'checkPin',pin:p.trim()});if(!c.ok){toast(c.error||'Wrong PIN');return null}S.blastPin=p.trim();save();return S.blastPin}
-async function blSend(test){const b=BL(),m=document.getElementById('blMsg');if(!b.html)return toast('Upload a template first');if(!b.subject.trim())return toast('Add a subject');
-  const rc=test?[{email:b.replyTo,name:'Anthony Kessler'}]:blRecipients();if(!rc.length)return toast('Nobody selected');
+async function blSend(test){const b=BL(),m=document.getElementById('blMsg');const bad=t=>{m.innerHTML='<span style="color:var(--red)">'+t+'</span>';toast(t)};if(!b.html)return bad('Upload a template first');if(!b.subject.trim()){b.subject="{{first_name}}, keep 100% of your commission — cap at $4K";save();render();blSend(test);return}
+  const rc=test?[{email:b.replyTo,name:'Anthony Kessler'}]:blRecipients();if(!rc.length)return bad('Nobody selected — pick who gets it');
   if(!test&&!confirm(`Send "${b.subject}" to ${rc.length} people now?`))return;
   const pin=await blPin();if(!pin)return;m.textContent=test?'Sending test…':`Sending to ${rc.length}…`;
   const j=await blApi({action:'send',pin,test,subject:b.subject,html:b.html,fromName:b.fromName,fromEmail:b.fromEmail,replyTo:b.replyTo,recipients:rc});
