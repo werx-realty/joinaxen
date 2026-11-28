@@ -2728,7 +2728,7 @@ async function blPin(){if(S.blastPin){const c=await blApi({action:'checkPin',pin
 async function blSend(test){const b=BL(),m=document.getElementById('blMsg');const bad=t=>{m.innerHTML='<span style="color:var(--red)">'+t+'</span>';toast(t)};if(!b.html)return bad('Upload a template first');if(!b.subject.trim()){b.subject="{{first_name}}, keep 100% of your commission — cap at $4K";save();render();blSend(test);return}
   const rc=test?[{email:b.replyTo,name:'Anthony Kessler'}]:blRecipients();if(!rc.length)return bad('Nobody selected — pick who gets it');
   if(!test&&!confirm(`Send "${b.subject}" to ${rc.length} people now?`))return;
-  const pin=await blPin();if(!pin)return;m.textContent=test?'Sending test…':`Sending to ${rc.length}…`;
+  const pin='';m.textContent=test?'Sending test…':`Sending to ${rc.length}…`;
   const j=await blApi({action:'send',pin,test,subject:b.subject,html:b.html,fromName:b.fromName,fromEmail:b.fromEmail,replyTo:b.replyTo,recipients:rc});
   if(j.error){m.innerHTML='<span style="color:var(--red)">'+esc(j.error)+'</span>';return}
   m.innerHTML=(j.failed?'<span style="color:var(--red)">':'<span>')+`${test?'Test sent':'Sent'}: ${j.sent}${j.skipped?' · skipped '+j.skipped+' unsubscribed':''}${j.failed?' · '+j.failed+' failed — '+esc((j.errors||[]).join('; ')):''}</span>`;
