@@ -2408,6 +2408,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)}
 .wsgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
 .wsgrid button{height:28px;border-radius:6px;border:2px solid var(--line)}
 .wsgrid button.on{border-color:var(--blue)}
+.cp{display:flex;align-items:center;justify-content:space-between;padding:6px 0;font-size:13px}
+.cp input[type=color]{width:44px;height:26px;padding:0;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer}
+.themes{max-height:calc(100vh - 80px);overflow:auto}
 @media(max-width:600px){
 .top{padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top))}
 .brand{font-size:15px;white-space:nowrap}
@@ -2444,14 +2447,7 @@ input,select,textarea{font-size:16px}
   <div class="tabs">
     <button class="tab on" data-v="book">Booking Page</button>
     <button class="tab" data-v="admin" id="adminTab">⚙ Admin</button>
-    <button class="iconbtn" id="themeBtn" title="App colors">◐</button>
   </div>
-</div>
-<div class="themes" id="themes">
-  <h4>App theme</h4>
-  <div class="tgrid" id="tgrid"></div>
-  <h4>Workspace background</h4>
-  <div class="wsgrid" id="wsgrid"></div>
 </div>
 <div class="wrap" id="app"></div>
 
@@ -2473,7 +2469,7 @@ async function loadRemote(){try{const r=await fetch(SB+'/rest/v1/appt_settings?i
   if(j&&j[0]&&j[0].data)S.settings={...S.settings,...j[0].data};else if(!PUB)pushSettings()}catch(e){}
   try{if(PUB){const t=await rpc('appt_taken');S.bookings=(t||[]).map(x=>({date:x.date,start:x.start,dur:x.dur}))}
   else{const b=await rpc('appt_admin_bookings',{k:AK});S.bookings=(b||[]).map(x=>({...x,id:x.id}))}}catch(e){}
-  render()}
+  applyTheme();render()}
 let view='book',month=new Date();month.setDate(1);let selDate=null,selTime=null,step='pick',lastBooking=null,adminMonth=new Date();adminMonth.setDate(1);
 const $=s=>document.querySelector(s);
 const pad=n=>String(n).padStart(2,'0');
@@ -2578,13 +2574,18 @@ function renderAdmin(){
     <div class="fld"><label>Book up to</label><select onchange="setS('daysOut',+this.value)">${[7,14,30,60,90].map(v=>`<option ${v==st.daysOut?'selected':''} value="${v}">${v} days out</option>`).join('')}</select></div></div>
     <div class="fld"><label>Location</label><input value="${esc(st.location)}" oninput="setS('location',this.value)"></div>
     <div class="fld"><label>Description</label><textarea rows="3" oninput="setS('desc',this.value)">${esc(st.desc)}</textarea></div></div>
+   <div class="card sec"><h2>Page colors</h2><p class="sub">Change how your booking page looks. Saves to your live page.</p>
+    <div class="fld"><label>Theme</label></div><div class="tgrid" id="tgrid"></div>
+    <div class="fld"><label>Workspace background</label></div><div class="wsgrid" id="wsgrid"></div>
+    <div class="fld"><label>Custom colors</label></div><div id="cpick"></div>
+    <button class="btn ghost" style="margin-top:12px" onclick="resetColors()">Reset colors</button></div>
    <div class="card sec"><h2>Share your booking page</h2><p class="sub">Send this link or let people scan the QR code.</p>
     <div class="fld"><label>Booking link</label><input id="shareUrl" value="${PUBLIC_URL}" readonly></div>
     <div style="display:flex;gap:8px;margin:12px 0"><button class="btn" onclick="copyLink()">Copy link</button><button class="btn ghost" onclick="dlQR()">Download QR</button><button class="btn ghost" onclick="window.open($('#shareUrl').value,'_blank')">Open</button></div>
     <div id="qr" style="background:#fff;padding:14px;border-radius:12px;display:inline-block"></div></div>
    <div class="card sec"><h2>Booked appointments (${up.length}) <button class="addr" style="float:right" onclick="loadRemote()">⟳ Refresh</button></h2><p class="sub">People who booked from your page. You also get an email for each one.</p>${list}</div>
   </div></div>`;
-  drawQR();
+  drawQR();applyTheme();
 }
 function defaultLink(){return PUBLIC_URL}
 function drawQR(){const el=$('#qr');if(!el||!window.qrcode)return;const q=qrcode(0,'M');q.addData($('#shareUrl').value||defaultLink());q.make();
@@ -2604,11 +2605,19 @@ function cancelB(id){if(!confirm('Cancel this appointment?'))return;rpc('appt_ca
 /* themes */
 const THEMES=[['darker','#07080a'],['dark','#171a21'],['grey','#35393f'],['white','#ffffff']];
 const WS=['','#07080a','#0f1115','#1b1e24','#2b2e33','#3a3f47','#e9edf3','#f3f5f9','#ffffff','#0d1a2e','#1a2440','#22262e'];
-function applyTheme(){document.body.className='t-'+S.theme;document.body.style.setProperty('--ws',S.ws||'var(--bg)');
-  $('#tgrid').innerHTML=THEMES.map(([n,c])=>`<button class="tsw ${S.theme===n?'on':''}" style="background:${c};color:${n==='white'?'#333':'#ccc'}" onclick="S.theme='${n}';save();applyTheme()">${n}</button>`).join('');
-  $('#wsgrid').innerHTML=WS.map(c=>`<button class="${S.ws===c?'on':''}" title="${c||'Match theme'}" style="background:${c||'linear-gradient(135deg,var(--panel) 50%,var(--bg) 50%)'}" onclick="S.ws='${c}';save();applyTheme()"></button>`).join('')}
-$('#themeBtn').onclick=e=>{e.stopPropagation();$('#themes').classList.toggle('open')};
-document.addEventListener('click',e=>{if(!e.target.closest('#themes'))$('#themes').classList.remove('open')});
+const CP=[['accent','Accent / buttons','#2f7bff'],['text','Text','#e9ecf2'],['box','Box color','#171a21'],['bg','Top bar / background','#0f1115']];
+function C(){return S.settings.colors||(S.settings.colors={})}
+function setC(k,v){C()[k]=v;save();applyTheme()}
+function resetColors(){S.settings.colors={};save();applyTheme()}
+function applyTheme(){const c=C();if(c.theme)S.theme=c.theme;if(c.ws!==undefined)S.ws=c.ws;document.body.className='t-'+S.theme;const bs=document.body.style;bs.setProperty('--ws',S.ws||'var(--bg)');
+  ['--blue','--blueSoft','--text','--muted','--panel','--panel2','--line','--bg'].forEach(k=>bs.removeProperty(k));
+  if(c.accent){bs.setProperty('--blue',c.accent);bs.setProperty('--blueSoft',`color-mix(in srgb, ${c.accent} 16%, transparent)`)}
+  if(c.text){bs.setProperty('--text',c.text);bs.setProperty('--muted',`color-mix(in srgb, ${c.text} 62%, transparent)`)}
+  if(c.box){bs.setProperty('--panel',c.box);bs.setProperty('--panel2',`color-mix(in srgb, ${c.box} 88%, ${c.text||'#888'})`);bs.setProperty('--line',`color-mix(in srgb, ${c.box} 80%, ${c.text||'#888'})`)}
+  if(c.bg)bs.setProperty('--bg',c.bg);
+  const cp=document.getElementById('cpick');if(cp)cp.innerHTML=CP.map(([k,l,d])=>`<label class="cp">${l}<input type="color" value="${c[k]||d}" oninput="setC('${k}',this.value)"></label>`).join('')+`<label class="cp">Workspace<input type="color" value="${(S.ws&&S.ws[0]==='#')?S.ws:'#0f1115'}" oninput="S.ws=this.value;C().ws=this.value;save();applyTheme()"></label>`;
+  if(!$('#tgrid'))return;$('#tgrid').innerHTML=THEMES.map(([n,c])=>`<button class="tsw ${S.theme===n?'on':''}" style="background:${c};color:${n==='white'?'#333':'#ccc'}" onclick="S.theme='${n}';C().theme='${n}';save();applyTheme()">${n}</button>`).join('');
+  $('#wsgrid').innerHTML=WS.map(c=>`<button class="${S.ws===c?'on':''}" title="${c||'Match theme'}" style="background:${c||'linear-gradient(135deg,var(--panel) 50%,var(--bg) 50%)'}" onclick="S.ws='${c}';C().ws='${c}';save();applyTheme()"></button>`).join('')}
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{view=t.dataset.v;step='pick';render()});
 if(PUB){const a=document.getElementById('adminTab');if(a)a.remove()}
 else if(location.hash==='#admin')view='admin';
