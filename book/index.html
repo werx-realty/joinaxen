@@ -2524,17 +2524,19 @@ function renderBook(){
     <div><button class="btn ghost" onclick="step='pick';selDate=null;selTime=null;render()">Book another time</button></div></div>`;return}
   if(step==='form'){
     app.innerHTML=`<div class="card book">${infoPanel()}<div class="form"><button class="back" onclick="step='pick';render()">←</button><h2 style="font-size:19px">Enter Details</h2>
-    <label>Name *</label><input id="fName"><label>Email *</label><input id="fEmail" type="email"><label>Phone</label><input id="fPhone" type="tel">
+    <label>Name *</label><input id="fName" autocomplete="name"><label>Phone *</label><input id="fPhone" type="tel" autocomplete="tel"><label>Email *</label><input id="fEmail" type="email" autocomplete="email">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label>City *</label><input id="fCity" autocomplete="address-level2"></div><div><label>State *</label><input id="fState" autocomplete="address-level1" placeholder="e.g. CA"></div></div>
     <label>Anything that will help prepare for our meeting?</label><textarea id="fNotes" rows="4"></textarea>
     <div id="fErr" style="color:#ff5d5d;font-size:13px;margin-top:10px"></div><div style="margin-top:20px"><button class="btn" id="fGo">Schedule Event</button></div></div></div>`;
     $('#fGo').onclick=()=>{const n=$('#fName').value.trim(),e=$('#fEmail').value.trim();
-      if(!n||!/^\S+@\S+\.\S+$/.test(e)){$('#fErr').textContent='Please enter your name and a valid email.';return}
+      const ph=$('#fPhone').value.trim(),ci=$('#fCity').value.trim(),stt=$('#fState').value.trim();
+      if(!n||!/^\S+@\S+\.\S+$/.test(e)||ph.replace(/\D/g,'').length<7||!ci||!stt){$('#fErr').textContent='Please fill in name, phone, email, city and state.';return}
       if(!slotsFor(selDate).includes(selTime)){$('#fErr').textContent='Sorry, that time was just taken. Please pick another.';return}
-      lastBooking={id:Date.now(),date:ymd(selDate),start:selTime,dur:Number(S.settings.duration),name:n,email:e,phone:$('#fPhone').value.trim(),notes:$('#fNotes').value.trim(),created:new Date().toISOString()};
+      lastBooking={id:Date.now(),date:ymd(selDate),start:selTime,dur:Number(S.settings.duration),name:n,email:e,phone:ph,city:ci,state:stt,notes:$('#fNotes').value.trim(),created:new Date().toISOString()};
       const b0=$('#fGo');b0.disabled=true;b0.textContent='Booking…';
       const d0=new Date(lastBooking.date+'T00:00'),when=`${fmt(lastBooking.start)}, ${DOWL[d0.getDay()]}, ${MON[d0.getMonth()]} ${d0.getDate()}`;
-      Promise.all([fetch(SB+'/rest/v1/appt_bookings',{method:'POST',headers:{...sbh,Prefer:'return=minimal'},body:JSON.stringify({date:lastBooking.date,start:lastBooking.start,dur:lastBooking.dur,name:n,email:e,phone:lastBooking.phone,notes:lastBooking.notes})}).then(r=>r.ok).catch(()=>false),
-        fetch('https://formsubmit.co/ajax/info.thebuild@gmail.com',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({_subject:'New appointment: '+n+' — '+when,_template:'table',name:n,email:e,phone:lastBooking.phone,when,notes:lastBooking.notes})}).catch(()=>{})]).then(([ok])=>{
+      Promise.all([fetch(SB+'/rest/v1/appt_bookings',{method:'POST',headers:{...sbh,Prefer:'return=minimal'},body:JSON.stringify({date:lastBooking.date,start:lastBooking.start,dur:lastBooking.dur,name:n,email:e,phone:lastBooking.phone,city:ci,state:stt,notes:lastBooking.notes})}).then(r=>r.ok).catch(()=>false),
+        fetch('https://formsubmit.co/ajax/info.thebuild@gmail.com',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({_subject:'New appointment: '+n+' — '+when,_template:'table',name:n,phone:lastBooking.phone,email:e,city:ci,state:stt,when,notes:lastBooking.notes})}).catch(()=>{})]).then(([ok])=>{
         if(!ok){b0.disabled=false;b0.textContent='Schedule Event';$('#fErr').textContent='Could not book — please try again.';return}
         S.bookings.push(lastBooking);step='done';render()})};
     return}
@@ -2559,7 +2561,7 @@ function renderAdmin(){
   const mini=calendar(adminMonth,{cell:(dt,k,isT)=>{const today=new Date();today.setHours(0,0,0,0);const past=dt<today,bl=st.blocked.includes(k),w=st.week[dt.getDay()].on;
     return `<button class="day ${!past&&w&&!bl?'avail':''} ${bl?'blocked':''} ${isT?'today':''}" ${past?'disabled':`onclick="toggleBlock('${k}')"`} title="${bl?'Blocked — click to open':'Click to block this day'}">${dt.getDate()}</button>`}});
   const up=S.bookings.slice().sort((a,b)=>(a.date+pad(a.start)).localeCompare(b.date+pad(b.start)));
-  const list=up.length?up.map(b=>{const d=new Date(b.date+'T00:00');return `<div class="bk"><div><b>${esc(b.name)}</b><small>${DOW[d.getDay()]}, ${MON[d.getMonth()].slice(0,3)} ${d.getDate()} · ${fmt(b.start)} – ${fmt(b.start+b.dur)}</small><br><small>${esc(b.email)}${b.phone?' · '+esc(b.phone):''}</small>${b.notes?`<br><small>“${esc(b.notes)}”</small>`:''}</div><button onclick="cancelB(${b.id})">Cancel</button></div>`}).join(''):'<p class="empty">No bookings yet.</p>';
+  const list=up.length?up.map(b=>{const d=new Date(b.date+'T00:00');return `<div class="bk"><div><b>${esc(b.name)}</b><small>${DOW[d.getDay()]}, ${MON[d.getMonth()].slice(0,3)} ${d.getDate()} · ${fmt(b.start)} – ${fmt(b.start+b.dur)}</small><br><small>${esc(b.email)}${b.phone?' · '+esc(b.phone):''}${b.city||b.state?' · '+esc([b.city,b.state].filter(Boolean).join(', ')):''}</small>${b.notes?`<br><small>“${esc(b.notes)}”</small>`:''}</div><button onclick="cancelB(${b.id})">Cancel</button></div>`}).join(''):'<p class="empty">No bookings yet.</p>';
   $('#app').innerHTML=`<div class="admin">
   <div class="card sec"><h2>Weekly hours <span class="saved" id="saved">Saved</span></h2><p class="sub">Turn days on/off and set the hours you're available.</p>${rows}</div>
   <div style="display:flex;flex-direction:column;gap:20px">
