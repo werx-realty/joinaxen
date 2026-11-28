@@ -138,6 +138,8 @@ tbody tr:hover{background:rgba(200,167,95,.06)}
 .col.over{border-color:var(--gold)}
 .ndot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.8);margin:0 6px;vertical-align:middle}
 .main.lightbox .card,.main.lightbox .gauge{--text:#16161a;--muted:#5e5e6a;--bg:#f3f3f5;color:#16161a}
+.dashgrid{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,2.2fr) minmax(240px,1fr);gap:14px;align-items:stretch}
+@media(max-width:1100px){.dashgrid{grid-template-columns:1fr}}
 </style>
 </head>
 <body class="t-darker">
@@ -2587,12 +2589,12 @@ function dashCal(){const now=new Date();if(!dashMonth)dashMonth=new Date(now.get
   <span class="muted" style="font-size:12px;margin-left:10px"><span style="color:var(--blue)">●</span> calls &nbsp;<span style="color:var(--gold)">●</span> tasks</span>
   <div class="row" style="margin-left:auto"><button class="btn sm" onclick="dashMonth=new Date(${y},${m-1},1);render()">‹</button><b class="serif" style="font-weight:400;min-width:150px;text-align:center">${dashMonth.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><button class="btn sm" onclick="dashMonth=new Date(${y},${m+1},1);render()">›</button><button class="btn sm" onclick="dashMonth=null;render()">Today</button></div></div>
   <div class="dcal" style="${S.calClosed?'display:none':''}">${'Sun Mon Tue Wed Thu Fri Sat'.split(' ').map(d=>`<div class="dh">${d}</div>`).join('')}${cells}</div></div>`}
-function vDash(){const up=upcomingTasks().slice(0,8);const recent=[...S.people].sort((a,b)=>b.created-a.created).slice(0,6);
+function vDash(){const up=upcomingTasks().slice(0,8);const recent=[...S.people].sort((a,b)=>b.created-a.created).slice(0,40);
   const g=S.goals.filter(g=>daysLeft(g)>=0).slice(0,3);
-  return `<div style="margin-bottom:14px">${linkBox()}</div><div class="grid3" style="margin-bottom:14px">
-  <div class="card"><h3>Goals</h3>${g.length?g.map(goalRow).join(''):`<div class="muted">No goals yet. <a href="#" onclick="go('goals');return false" style="color:var(--gold)">Set one</a></div>`}</div>
-  <div class="card"><h3>Upcoming Tasks</h3><div class="list">${up.length?up.map(({p,t})=>`<div class="it" style="cursor:pointer" onclick="openPerson('${p.id}','tasks')"><span class="tag" style="${t.due&&t.due<today()?'color:var(--red)':''}">${t.due?fmtDate(t.due):'No date'}</span><div>${esc(t.text)}<div class="muted" style="font-size:12px">${esc(p.name)}</div></div></div>`).join(''):'<div class="muted">Nothing due.</div>'}</div></div>
-  <div class="card"><h3>Recently Added</h3><div class="list">${recent.length?recent.map(p=>`<div class="it" style="cursor:pointer" onclick="openPerson('${p.id}')"><div>${esc(p.name)}<div class="muted" style="font-size:12px">${esc(p.brokerage||'')}</div></div><span class="tag st-${p.stage}" style="margin-left:auto">${STAGE_NAMES[p.stage]}</span></div>`).join(''):'<div class="muted">No agents yet — click + Add Agent or upload a CSV.</div>'}</div></div></div><div style="margin-top:14px">${dashCal()}</div>`}
+  return `<div style="margin-bottom:14px">${linkBox()}</div><div class="dashgrid">
+  <div class="card" style="align-self:start"><h3>Goals</h3>${g.length?g.map(goalRow).join(''):`<div class="muted">No goals yet. <a href="#" onclick="go('goals');return false" style="color:var(--gold)">Set one</a></div>`}</div>
+  <div style="display:flex;flex-direction:column;gap:14px;min-width:0"><div class="card"><h3>Upcoming Tasks</h3><div class="list">${up.length?up.map(({p,t})=>`<div class="it" style="cursor:pointer" onclick="openPerson('${p.id}','tasks')"><span class="tag" style="${t.due&&t.due<today()?'color:var(--red)':''}">${t.due?fmtDate(t.due):'No date'}</span><div>${esc(t.text)}<div class="muted" style="font-size:12px">${esc(p.name)}</div></div></div>`).join(''):'<div class="muted">Nothing due.</div>'}</div></div>${dashCal()}</div>
+  <div class="card" style="display:flex;flex-direction:column;min-height:0"><h3>Recently Added <span class="muted" style="font-size:12px;font-family:Inter,sans-serif">${S.people.length}</span></h3><div class="list" style="flex:1;overflow:auto;max-height:calc(100vh - 160px)">${recent.length?recent.map(p=>`<div class="it" style="cursor:pointer" onclick="openPerson('${p.id}')"><div>${esc(p.name)}<div class="muted" style="font-size:12px">${esc(p.brokerage||'')}</div></div><span class="tag st-${p.stage}" style="margin-left:auto">${STAGE_NAMES[p.stage]}</span></div>`).join(''):'<div class="muted">No agents yet — click + Add Agent or upload a CSV.</div>'}</div></div></div>`}
 
 function vPeople(type){let list=S.people.filter(p=>(p.type||'agent')===type);
   if(type==='agent'&&agentMode==='board')return toolbar(type)+board(list);
