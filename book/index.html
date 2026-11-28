@@ -2361,6 +2361,14 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)}
 .slot.chosen .t{background:var(--muted);border-color:var(--muted);color:#fff}
 .slot .next{background:var(--blue);color:#fff}
 .empty{color:var(--muted);font-size:14px}
+.form1{padding:0 30px 30px;border-top:1px solid var(--line);padding-top:24px}
+.form1 h2{font-size:19px;margin-bottom:6px}
+.form1 label{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.btn.big{width:100%;margin-top:18px;padding:15px;font-size:15px;border-radius:12px}
+.slot.chosen .t{background:var(--blue)!important;border-color:var(--blue)!important;color:#fff!important}
+@media(max-width:860px){.times{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.times h3,.times .empty{grid-column:1/-1}.slot{margin:0}.slot button{padding:11px 4px;font-size:14px}}
+@media(max-width:600px){.fgrid{grid-template-columns:1fr}.form1{padding:18px 14px}}
 .form{padding:30px;max-width:460px}
 .form label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}
 .btn{background:var(--blue);color:#fff;border:none;padding:12px 22px;border-radius:24px;font-weight:700;font-size:14px}
@@ -2522,34 +2530,35 @@ function renderBook(){
     app.innerHTML=`<div class="card done"><div class="check">✓</div><h2>You are scheduled</h2><p style="color:var(--muted);margin-top:8px">A calendar invitation has been noted for ${esc(b.email)}.</p>
     <div class="summary"><b>${esc(S.settings.title)}</b><div class="meta">👤 ${esc(S.settings.host)}</div><div class="meta">📅 ${fmt(b.start)} – ${fmt(b.start+b.dur)}, ${DOWL[d.getDay()]}, ${MON[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}</div><div class="meta">📍 ${esc(S.settings.location)}</div></div>
     <div><button class="btn ghost" onclick="step='pick';selDate=null;selTime=null;render()">Book another time</button></div></div>`;return}
-  if(step==='form'){
-    app.innerHTML=`<div class="card book">${infoPanel()}<div class="form"><button class="back" onclick="step='pick';render()">←</button><h2 style="font-size:19px">Enter Details</h2>
-    <label>Name *</label><input id="fName" autocomplete="name"><label>Phone *</label><input id="fPhone" type="tel" autocomplete="tel"><label>Email *</label><input id="fEmail" type="email" autocomplete="email">
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label>City *</label><input id="fCity" autocomplete="address-level2"></div><div><label>State *</label><input id="fState" autocomplete="address-level1" placeholder="e.g. CA"></div></div>
-    <label>Anything that will help prepare for our meeting?</label><textarea id="fNotes" rows="4"></textarea>
-    <div id="fErr" style="color:#ff5d5d;font-size:13px;margin-top:10px"></div><div style="margin-top:20px"><button class="btn" id="fGo">Schedule Event</button></div></div></div>`;
-    $('#fGo').onclick=()=>{const n=$('#fName').value.trim(),e=$('#fEmail').value.trim();
-      const ph=$('#fPhone').value.trim(),ci=$('#fCity').value.trim(),stt=$('#fState').value.trim();
-      if(!n||!/^\S+@\S+\.\S+$/.test(e)||ph.replace(/\D/g,'').length<7||!ci||!stt){$('#fErr').textContent='Please fill in name, phone, email, city and state.';return}
-      if(!slotsFor(selDate).includes(selTime)){$('#fErr').textContent='Sorry, that time was just taken. Please pick another.';return}
-      lastBooking={id:Date.now(),date:ymd(selDate),start:selTime,dur:Number(S.settings.duration),name:n,email:e,phone:ph,city:ci,state:stt,notes:$('#fNotes').value.trim(),created:new Date().toISOString()};
-      const b0=$('#fGo');b0.disabled=true;b0.textContent='Booking…';
-      const d0=new Date(lastBooking.date+'T00:00'),when=`${fmt(lastBooking.start)}, ${DOWL[d0.getDay()]}, ${MON[d0.getMonth()]} ${d0.getDate()}`;
-      Promise.all([fetch(SB+'/rest/v1/appt_bookings',{method:'POST',headers:{...sbh,Prefer:'return=minimal'},body:JSON.stringify({date:lastBooking.date,start:lastBooking.start,dur:lastBooking.dur,name:n,email:e,phone:lastBooking.phone,city:ci,state:stt,notes:lastBooking.notes})}).then(r=>r.ok).catch(()=>false),
-        fetch('https://formsubmit.co/ajax/info.thebuild@gmail.com',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({_subject:'New appointment: '+n+' — '+when,_template:'table',name:n,phone:lastBooking.phone,email:e,city:ci,state:stt,when,notes:lastBooking.notes})}).catch(()=>{})]).then(([ok])=>{
-        if(!ok){b0.disabled=false;b0.textContent='Schedule Event';$('#fErr').textContent='Could not book — please try again.';return}
-        S.bookings.push(lastBooking);step='done';render()})};
-    return}
   const now=new Date(),minMonth=new Date(now.getFullYear(),now.getMonth(),1);
   const cal=calendar(month,{cell:(dt,k,isT)=>{const av=slotsFor(dt).length>0,sel=selDate&&ymd(selDate)===k;
     return `<button class="day ${av?'avail':''} ${sel?'sel':''} ${isT?'today':''}" ${av?`onclick="pickDay('${k}')"`:'disabled'}>${dt.getDate()}</button>`}});
   let times='';
   if(selDate){const sl=slotsFor(selDate);
     times=`<div class="times"><h3>${DOWL[selDate.getDay()]}, ${MON[selDate.getMonth()]} ${selDate.getDate()}</h3>`+
-    (sl.length?sl.map(m=>selTime===m?`<div class="slot chosen"><button class="t">${fmt(m)}</button><button class="next" onclick="step='form';render();scrollTo(0,0)">Next</button></div>`:`<div class="slot"><button onclick="selTime=${m};render()">${fmt(m)}</button></div>`).join(''):'<p class="empty">No times left this day.</p>')+'</div>'}
-  app.innerHTML=`<div class="card book">${infoPanel()}<div class="pick"><div class="calbox"><h2>Select a Date &amp; Time</h2>
+    (sl.length?sl.map(m=>`<div class="slot ${selTime===m?'chosen':''}"><button class="t" onclick="selTime=${m};render()">${fmt(m)}</button></div>`).join(''):'<p class="empty">No times left this day.</p>')+'</div>'}
+  else times=`<div class="times"><p class="empty" style="margin-top:44px">← Pick a day to see open times.</p></div>`;
+  const D=window.DRAFT||(window.DRAFT={});const f=(id,l,t,ac,ph)=>`<div><label>${l}</label><input id="${id}" type="${t}" autocomplete="${ac}" ${ph?`placeholder="${ph}"`:''} value="${esc(D[id]||'')}" oninput="DRAFT['${id}']=this.value"></div>`;
+  const chosen=selDate&&selTime!=null;
+  app.innerHTML=`<div class="card book">${infoPanel()}<div><div class="pick"><div class="calbox"><h2>1. Pick a day &amp; time</h2>
   <div class="calhead"><button class="nav" ${month<=minMonth?'disabled':''} onclick="month.setMonth(month.getMonth()-1);render()">‹</button><span>${MON[month.getMonth()]} ${month.getFullYear()}</span><button class="nav" onclick="month.setMonth(month.getMonth()+1);render()">›</button></div>
-  ${cal}<div class="tz">🌐 Time zone: ${esc(tz)}</div></div>${times}</div></div>`;
+  ${cal}<div class="tz">🌐 Time zone: ${esc(tz)}</div></div>${times}</div>
+  <div class="form1"><h2>2. Your details</h2><div class="fgrid">${f('fName','Name *','text','name')}${f('fPhone','Phone *','tel','tel')}${f('fEmail','Email *','email','email')}${f('fCity','City *','text','address-level2')}${f('fState','State *','text','address-level1','e.g. CA')}</div>
+  <label>Anything that will help prepare for our call?</label><textarea id="fNotes" rows="2" oninput="DRAFT.fNotes=this.value">${esc(D.fNotes||'')}</textarea>
+  <div id="fErr" style="color:#ff5d5d;font-size:13px;margin-top:10px"></div>
+  <button class="btn big" id="fGo">${chosen?`Submit — Book ${fmt(selTime)}, ${MON[selDate.getMonth()].slice(0,3)} ${selDate.getDate()}`:'Submit — Book My Call'}</button></div></div></div>`;
+  $('#fGo').onclick=()=>{const n=$('#fName').value.trim(),e=$('#fEmail').value.trim();
+    if(!chosen){$('#fErr').textContent='Please pick a day and time above.';return}
+    const ph=$('#fPhone').value.trim(),ci=$('#fCity').value.trim(),stt=$('#fState').value.trim();
+    if(!n||!/^\S+@\S+\.\S+$/.test(e)||ph.replace(/\D/g,'').length<7||!ci||!stt){$('#fErr').textContent='Please fill in name, phone, email, city and state.';return}
+    if(!slotsFor(selDate).includes(selTime)){$('#fErr').textContent='Sorry, that time was just taken. Please pick another.';return}
+    lastBooking={id:Date.now(),date:ymd(selDate),start:selTime,dur:Number(S.settings.duration),name:n,email:e,phone:ph,city:ci,state:stt,notes:$('#fNotes').value.trim(),created:new Date().toISOString()};
+      const b0=$('#fGo');b0.disabled=true;b0.textContent='Booking…';
+      const d0=new Date(lastBooking.date+'T00:00'),when=`${fmt(lastBooking.start)}, ${DOWL[d0.getDay()]}, ${MON[d0.getMonth()]} ${d0.getDate()}`;
+      Promise.all([fetch(SB+'/rest/v1/appt_bookings',{method:'POST',headers:{...sbh,Prefer:'return=minimal'},body:JSON.stringify({date:lastBooking.date,start:lastBooking.start,dur:lastBooking.dur,name:n,email:e,phone:lastBooking.phone,city:ci,state:stt,notes:lastBooking.notes})}).then(r=>r.ok).catch(()=>false),
+        fetch('https://formsubmit.co/ajax/info.thebuild@gmail.com',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({_subject:'New appointment: '+n+' — '+when,_template:'table',name:n,phone:lastBooking.phone,email:e,city:ci,state:stt,when,notes:lastBooking.notes})}).catch(()=>{})]).then(([ok])=>{
+        if(!ok){b0.disabled=false;b0.textContent='Schedule Event';$('#fErr').textContent='Could not book — please try again.';return}
+        S.bookings.push(lastBooking);window.DRAFT={};step='done';render()})};
 }
 function pickDay(k){selDate=new Date(k+'T00:00');selTime=null;render();if(innerWidth<860){const t=document.querySelector('.times');t&&t.scrollIntoView({behavior:'smooth',block:'start'})}}
 
