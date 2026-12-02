@@ -2612,17 +2612,17 @@ function dropTo(e,s){e.preventDefault();const p=P(e.dataTransfer.getData('id'));
 function vTeams(){if(!S.teams.length)return `<div class="card empty">No teams yet. Click + Add Team.</div>`;
   return `<div class="grid3">${S.teams.map(t=>{const mem=S.people.filter(p=>p.teamId===t.id);const o=O(t.officeId);const lead=P(t.leaderId);
   return `<div class="card"><div class="row"><h3 style="margin:0;cursor:pointer" onclick="openTeam('${t.id}')" title="Open team info">${esc(t.name)}</h3><button class="btn sm" style="margin-left:auto" onclick="openTeam('${t.id}')">Team info</button><button class="btn sm" onclick="teamModal('${t.id}')">Edit</button></div>
-  <div class="muted" style="font-size:12px;margin:4px 0 12px">${o?esc(o.name):'No office'} · Leader: ${lead?esc(lead.name):'—'} · ${mem.length} members</div>
-  <div class="list">${mem.map(p=>`<div class="it"><span style="cursor:pointer" onclick="openPerson('${p.id}')">${esc(p.name)} <span class="muted" style="font-size:12px">${p.type==='lo'?'Loan Officer':''}</span></span><span class="tag st-${p.stage}" style="margin-left:auto">${STAGE_NAMES[p.stage]}</span><button class="del" onclick="P('${p.id}').teamId='';render()">×</button></div>`).join('')||'<div class="muted" style="font-size:12px">No members.</div>'}</div>
+  <div class="muted" style="font-size:12px;margin:4px 0 ${orgLine(t)?'2px':'12px'}">${o?esc(o.name):'No office'} · Leader: ${lead?esc(lead.name):'—'} · ${mem.length} members</div>${orgLine(t)?`<div class="muted" style="font-size:12px;margin-bottom:12px">${orgLine(t)}</div>`:''}
+  <div class="list">${mem.map(p=>memRow(p,'team')).join('')||'<div class="muted" style="font-size:12px">No members.</div>'}</div>
   <button class="btn gold sm" style="margin-top:12px;width:100%;justify-content:center" onclick="pickMembers('team','${t.id}')">+ Add agents</button></div>`}).join('')}</div>`}
 
 function vOffices(){if(!S.offices.length)return `<div class="card empty">No offices yet. Click + Add Office.</div>`;
   return `<div class="grid3">${S.offices.map(o=>{const tms=S.teams.filter(t=>t.officeId===o.id);const ppl=S.people.filter(p=>p.officeId===o.id);
-  return `<div class="card"><div class="row"><h3 style="margin:0">${esc(o.name)}</h3><button class="btn sm" style="margin-left:auto" onclick="officeModal('${o.id}')">Edit</button></div>
-  <div class="muted" style="font-size:12px;margin:4px 0 12px">${esc(o.address||'')}</div>
+  return `<div class="card"><div class="row"><h3 style="margin:0;cursor:pointer" onclick="openOrg('office','${o.id}')" title="Open office info">${esc(o.name)}</h3><button class="btn sm" style="margin-left:auto" onclick="openOrg('office','${o.id}')">Office info</button><button class="btn sm" onclick="officeModal('${o.id}')">Edit</button></div>
+  <div class="muted" style="font-size:12px;margin:4px 0 12px">${(()=>{const m=P(o.leaderId);return [m?'Broker: '+esc(m.name):'',orgLine(o)].filter(Boolean).join(' · ')||esc(o.address||'')})()}</div>
   <div class="row" style="gap:20px;margin-bottom:10px"><div><div class="serif" style="font-size:26px">${tms.length}</div><div class="muted" style="font-size:11px">TEAMS</div></div><div><div class="serif" style="font-size:26px">${ppl.filter(p=>p.type!=='lo').length}</div><div class="muted" style="font-size:11px">AGENTS</div></div><div><div class="serif" style="font-size:26px">${ppl.filter(p=>p.type==='lo').length}</div><div class="muted" style="font-size:11px">LOAN OFFICERS</div></div></div>
-  <div class="list">${tms.map(t=>`<div class="it">◈ ${esc(t.name)}<span class="muted" style="margin-left:auto;font-size:12px">${S.people.filter(p=>p.teamId===t.id).length} members</span></div>`).join('')}
-  ${ppl.map(p=>`<div class="it"><span style="cursor:pointer" onclick="openPerson('${p.id}')">${esc(p.name)} <span class="muted" style="font-size:12px">${p.type==='lo'?'Loan Officer':''}</span></span><span class="tag st-${p.stage}" style="margin-left:auto">${STAGE_NAMES[p.stage]}</span><button class="del" onclick="P('${p.id}').officeId='';render()">×</button></div>`).join('')||'<div class="muted" style="font-size:12px">No agents yet.</div>'}</div>
+  <div class="list">${tms.map(t=>`<div class="it" style="cursor:pointer" onclick="openTeam('${t.id}')">◈ ${esc(t.name)}<span class="muted" style="margin-left:auto;font-size:12px">${S.people.filter(p=>p.teamId===t.id).length} members</span></div>`).join('')}
+  ${ppl.map(p=>memRow(p,'office')).join('')||'<div class="muted" style="font-size:12px">No agents yet.</div>'}</div>
   <button class="btn gold sm" style="margin-top:12px;width:100%;justify-content:center" onclick="pickMembers('office','${o.id}')">+ Add agents</button></div>`}).join('')}</div>`}
 
 /* goals */
@@ -2772,26 +2772,32 @@ function finderTheme(){try{document.getElementById('finderFrame')?.contentWindow
 function addPerson(type){const p={id:uid(),type,name:type==='lo'?'New Loan Officer':'New Agent',phone:'',email:'',brokerage:'',license:'',deals:'',volume:'',years:'',stage:'Prospecting',teamId:'',officeId:'',sponsorId:'',source:'',notes:[],tasks:[],calls:[],created:Date.now()};
   S.people.unshift(p);save();openPerson(p.id,'details',true);render()}
 function openPerson(id,tab,fresh){TID=null;openId=id;{const _p=P(id);if(_p&&_p.newLead){_p.newLead=false;save();renderNav();setTimeout(()=>{if(view==='agents')render()},400)}}ptab=tab||'details';calMonth=null;selDay=today();renderSlide(fresh);document.getElementById('slide').classList.add('on');document.getElementById('shade').classList.add('on')}
-/* ---------- team slide-out ---------- */
-let TID=null,ttab='info';
-function openTeam(id){openId=null;TID=id;ttab='info';renderTeamSlide();document.getElementById('slide').classList.add('on');document.getElementById('shade').classList.add('on')}
-function setTF(k,val){const t=T(TID);if(!t)return;t[k]=val;if(k==='officeId')S.people.filter(p=>p.teamId===t.id&&!p.officeId).forEach(p=>p.officeId=val);if(k==='leaderId'){const L=P(val);if(L&&!L.teamId)L.teamId=t.id}save();if(k==='name'){const h=document.getElementById('tHd');if(h)h.textContent=val||'Team'}}
+/* ---------- team / office slide-out ---------- */
+let TID=null,TK='team',ttab='info';
+const TG=()=>TK==='office'?O(TID):T(TID),TKEY=()=>TK==='office'?'officeId':'teamId';
+function openTeam(id){openOrg('team',id)}
+function openOrg(kind,id){openId=null;TK=kind;TID=id;ttab='info';renderTeamSlide();document.getElementById('slide').classList.add('on');document.getElementById('shade').classList.add('on')}
+function setTF(k,val){const t=TG();if(!t)return;t[k]=val;
+  if(TK==='team'&&k==='officeId')S.people.filter(p=>p.teamId===t.id&&!p.officeId).forEach(p=>p.officeId=val);
+  if(k==='leaderId'){const L=P(val);if(L&&!L[TKEY()])L[TKEY()]=t.id}save();if(k==='name'){const h=document.getElementById('tHd');if(h)h.textContent=val||'—'}}
 function tfld(t,k,lab,type='text',ph=''){return `<div class="fg"><label>${lab}</label><input type="${type}" value="${esc(t[k]||'')}" placeholder="${ph}" oninput="setTF('${k}',this.value)"></div>`}
-function renderTeamSlide(){const t=T(TID),el=document.getElementById('slide');if(!t){el.innerHTML='';return}
-  const mem=S.people.filter(p=>p.teamId===t.id);t.notes=t.notes||[];
-  const tabs=[['info','Team Information'],['members','Agents ('+mem.length+')'],['notes','Notes'+(t.notes.length?' ('+t.notes.length+')':'')]];
+function orgLine(t){return [t.phone,t.email,[t.city,t.state].filter(Boolean).join(', ')||t.address].filter(Boolean).map(esc).join(' · ')}
+function memRow(p,kind){return `<div class="it"><div style="cursor:pointer;min-width:0" onclick="openPerson('${p.id}')"><b style="font-weight:500">${esc(p.name)}</b>${p.type==='lo'?' <span class="muted" style="font-size:12px">Loan Officer</span>':''}<div class="muted" style="font-size:12px;margin-top:2px">${[p.phone,p.email].filter(Boolean).map(esc).join(' · ')||'No phone or email'}</div></div><span class="tag st-${p.stage}" style="margin-left:auto">${STAGE_NAMES[p.stage]}</span><button class="del" onclick="P('${p.id}').${kind==='office'?'officeId':'teamId'}='';save();render()">×</button></div>`}
+function renderTeamSlide(){const t=TG(),el=document.getElementById('slide');if(!t){el.innerHTML='';return}
+  const isO=TK==='office',mem=S.people.filter(p=>p[TKEY()]===t.id);t.notes=t.notes||[];
+  const tabs=[['info',isO?'Office Information':'Team Information'],['members','Agents ('+mem.length+')'],['notes','Notes'+(t.notes.length?' ('+t.notes.length+')':'')]];
   let bd='';
-  if(ttab==='info')bd=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 16px">${tfld(t,'name','Team name')}
-    <div class="fg"><label>Office</label><select onchange="setTF('officeId',this.value)"><option value="">— None —</option>${S.offices.map(o=>`<option value="${o.id}" ${t.officeId===o.id?'selected':''}>${esc(o.name)}</option>`).join('')}</select></div>
-    <div class="fg"><label>Team leader</label><select onchange="setTF('leaderId',this.value)"><option value="">— None —</option>${S.people.map(p=>`<option value="${p.id}" ${t.leaderId===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
-    ${tfld(t,'brokerage','Brokerage')}${tfld(t,'phone','Phone','tel')}${tfld(t,'email','Email','email')}${tfld(t,'website','Website','url','https://')}${tfld(t,'address','Address')}${tfld(t,'city','City')}${tfld(t,'state','State')}${tfld(t,'split','Team split','text','e.g. 70/30')}${tfld(t,'volume','Yearly volume','text','$')}${tfld(t,'deals','Deals per year','number')}${tfld(t,'social','Instagram / Facebook')}</div>
-    <div class="fg"><label>About the team</label><textarea rows="4" oninput="setTF('about',this.value)">${esc(t.about||'')}</textarea></div>
+  if(ttab==='info')bd=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 16px">${tfld(t,'name',isO?'Office name':'Team name')}
+    ${isO?'':`<div class="fg"><label>Office</label><select onchange="setTF('officeId',this.value)"><option value="">— None —</option>${S.offices.map(o=>`<option value="${o.id}" ${t.officeId===o.id?'selected':''}>${esc(o.name)}</option>`).join('')}</select></div>`}
+    <div class="fg"><label>${isO?'Broker / manager':'Team leader'}</label><select onchange="setTF('leaderId',this.value)"><option value="">— None —</option>${S.people.map(p=>`<option value="${p.id}" ${t.leaderId===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
+    ${tfld(t,'brokerage','Brokerage')}${tfld(t,'phone','Phone','tel')}${tfld(t,'email','Email','email')}${tfld(t,'website','Website','url','https://')}${tfld(t,'address','Address')}${tfld(t,'city','City')}${tfld(t,'state','State')}${isO?tfld(t,'zip','ZIP')+tfld(t,'hours','Office hours'):tfld(t,'split','Team split','text','e.g. 70/30')}${tfld(t,'volume','Yearly volume','text','$')}${tfld(t,'deals','Deals per year','number')}${tfld(t,'social','Instagram / Facebook')}</div>
+    <div class="fg"><label>About</label><textarea rows="4" oninput="setTF('about',this.value)">${esc(t.about||'')}</textarea></div>
     <div class="muted" style="font-size:12px">Saves as you type.</div>`;
-  if(ttab==='members')bd=`<div class="list">${mem.map(p=>`<div class="it" style="cursor:pointer" onclick="openPerson('${p.id}')"><span>${esc(p.name)}${t.leaderId===p.id?' <span class="tag">Leader</span>':''} <span class="muted" style="font-size:12px">${esc(p.phone||'')}${p.email?' · '+esc(p.email):''}</span></span><span class="tag st-${p.stage}" style="margin-left:auto">${STAGE_NAMES[p.stage]}</span></div>`).join('')||'<div class="muted">No agents yet.</div>'}</div>
-    <button class="btn gold sm" style="margin-top:12px" onclick="pickMembers('team','${t.id}')">+ Add agents</button>`;
-  if(ttab==='notes')bd=`<div class="fg"><textarea id="tnTxt" placeholder="Write a note about this team…"></textarea></div><button class="btn gold" onclick="const x=document.getElementById('tnTxt').value.trim();if(!x)return;T(TID).notes.unshift({id:uid(),text:x,ts:Date.now()});save();renderTeamSlide()">Add Note</button>
-    <div class="list" style="margin-top:14px">${t.notes.map(n=>`<div class="it"><div style="white-space:pre-wrap">${esc(n.text)}<div class="muted" style="font-size:11px">${new Date(n.ts).toLocaleString()}</div></div><button class="del" style="margin-left:auto" onclick="T(TID).notes=T(TID).notes.filter(x=>x.id!=='${n.id}');save();renderTeamSlide()">×</button></div>`).join('')}</div>`;
-  el.innerHTML=`<div class="hd"><div><h2 id="tHd">${esc(t.name)}</h2><div class="muted" style="font-size:12px;margin-top:4px">Team · ${mem.length} agents</div></div><div class="row" style="margin-left:auto">${t.phone?`<a class="btn sm" style="text-decoration:none" href="tel:${esc(t.phone)}">Call</a>`:''}${t.email?`<a class="btn sm" style="text-decoration:none" href="mailto:${esc(t.email)}">Email</a>`:''}<button class="btn sm" onclick="closeSlide()">✕</button></div></div>
+  if(ttab==='members')bd=`<div class="list">${mem.map(p=>memRow(p,TK)).join('')||'<div class="muted">No agents yet.</div>'}</div>
+    <button class="btn gold sm" style="margin-top:12px" onclick="pickMembers('${TK}','${t.id}')">+ Add agents</button>`;
+  if(ttab==='notes')bd=`<div class="fg"><textarea id="tnTxt" placeholder="Write a note…"></textarea></div><button class="btn gold" onclick="const x=document.getElementById('tnTxt').value.trim();if(!x)return;TG().notes.unshift({id:uid(),text:x,ts:Date.now()});save();renderTeamSlide()">Add Note</button>
+    <div class="list" style="margin-top:14px">${t.notes.map(n=>`<div class="it"><div style="white-space:pre-wrap">${esc(n.text)}<div class="muted" style="font-size:11px">${new Date(n.ts).toLocaleString()}</div></div><button class="del" style="margin-left:auto" onclick="TG().notes=TG().notes.filter(x=>x.id!=='${n.id}');save();renderTeamSlide()">×</button></div>`).join('')}</div>`;
+  el.innerHTML=`<div class="hd"><div><h2 id="tHd">${esc(t.name)}</h2><div class="muted" style="font-size:12px;margin-top:4px">${isO?'Office':'Team'} · ${mem.length} agents</div></div><div class="row" style="margin-left:auto">${t.phone?`<a class="btn sm" style="text-decoration:none" href="tel:${esc(t.phone)}">Call</a>`:''}${t.email?`<a class="btn sm" style="text-decoration:none" href="mailto:${esc(t.email)}">Email</a>`:''}<button class="btn sm" onclick="closeSlide()">✕</button></div></div>
    <div class="tabs">${tabs.map(x=>`<button class="${ttab===x[0]?'on':''}" onclick="ttab='${x[0]}';renderTeamSlide()">${x[1]}</button>`).join('')}</div><div class="bd">${bd}</div>`}
 function closeSlide(){document.getElementById('slide').classList.remove('on');document.getElementById('shade').classList.remove('on');if(TID){TID=null;render();return}const p=P(openId);
   if(p&&!p.name.trim())p.name='Unnamed';openId=null;render()}
