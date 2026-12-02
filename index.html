@@ -2554,7 +2554,7 @@ function renderGauges(){const c=counts();
 
 /* ---------- nav ---------- */
 const NAV=[['dashboard','◉','Dashboard'],['agents','☰','Agents'],['teams','◈','Teams'],['offices','▣','Offices'],['los','$','Loan Officers'],['goals','◎','Goals'],['link','⌁','Recruit Link'],['slide','▶','Agent Slide'],['appt','◷','Book a Call'],['blast','✉','Email Blast'],['finder','⌖','Agent Finder'],['templates','▤','Task Templates']];
-function renderNav(){const c=counts();const ct={agents:c.total,los:c.los,teams:c.teams,offices:c.offices,goals:S.goals.length,templates:S.templates.length};
+function renderNav(){const c=counts();const ct={agents:S.people.filter(p=>p.type!=='lo'&&!p.teamId).length,los:c.los,teams:c.teams,offices:c.offices,goals:S.goals.length,templates:S.templates.length};
   document.getElementById('nav').innerHTML=NAV.map(n=>`<button class="${view===n[0]?'on':''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${n[2]}<span class="ct">${n[0]==='agents'&&newLeads()?'<i class="ndot"></i>':''}${ct[n[0]]??''}</span></button>`).join('')}
 function go(v){view=v;filter='All';search='';render()}
 
@@ -2596,7 +2596,7 @@ function vDash(){const up=upcomingTasks().slice(0,8);const recent=[...S.people].
   <div style="display:flex;flex-direction:column;gap:14px;min-width:0"><div class="card"><h3>Upcoming Tasks</h3><div class="list">${up.length?up.map(({p,t})=>`<div class="it" style="cursor:pointer" onclick="openPerson('${p.id}','tasks')"><span class="tag" style="${t.due&&t.due<today()?'color:var(--red)':''}">${t.due?fmtDate(t.due):'No date'}</span><div>${esc(t.text)}<div class="muted" style="font-size:12px">${esc(p.name)}</div></div></div>`).join(''):'<div class="muted">Nothing due.</div>'}</div></div>${dashCal()}</div>
   <div class="card" style="display:flex;flex-direction:column;min-height:0"><h3>Recently Added <span class="muted" style="font-size:12px;font-family:Inter,sans-serif">${S.people.length}</span></h3><div class="list" style="flex:1;overflow:auto;max-height:calc(100vh - 160px)">${recent.length?recent.map(p=>`<div class="it" style="cursor:pointer" onclick="openPerson('${p.id}')"><div>${esc(p.name)}<div class="muted" style="font-size:12px">${esc(p.brokerage||'')}</div></div><span class="tag st-${p.stage}" style="margin-left:auto">${STAGE_NAMES[p.stage]}</span></div>`).join(''):'<div class="muted">No agents yet — click + Add Agent or upload a CSV.</div>'}</div></div></div>`}
 
-function vPeople(type){let list=S.people.filter(p=>(p.type||'agent')===type);
+function vPeople(type){let list=S.people.filter(p=>(p.type||'agent')===type&&(type!=='agent'||!p.teamId));
   if(type==='agent'&&agentMode==='board')return toolbar(type)+board(list);
   if(filter==='Pipeline+')list=list.filter(p=>['Contacted','Meeting','Pipeline'].includes(p.stage));else if(filter!=='All')list=list.filter(p=>p.stage===filter);
   if(search){const q=search.toLowerCase();list=list.filter(p=>[p.name,p.email,p.phone,p.brokerage].join(' ').toLowerCase().includes(q))}
