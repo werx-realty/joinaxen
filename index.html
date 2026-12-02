@@ -2559,7 +2559,7 @@ function renderNav(){const c=counts();const ct={agents:c.total,los:c.los,teams:c
 function go(v){view=v;filter='All';search='';render()}
 
 /* ---------- views ---------- */
-function render(){renderNav();renderGauges();const V=document.getElementById('view'),ta=document.getElementById('topActions'),title=document.getElementById('title');
+function render(){if(TID&&typeof renderTeamSlide==='function')setTimeout(renderTeamSlide,0);renderNav();renderGauges();const V=document.getElementById('view'),ta=document.getElementById('topActions'),title=document.getElementById('title');
   const titles={finder:'Agent Finder',dashboard:'Dashboard',agents:'Agents',los:'Loan Officers',teams:'Teams',offices:'Offices',goals:'Goals',link:'Recruit Link',slide:'Agent Slide',appt:'Book a Call',blast:'Email Blast',templates:'Task Templates'};
   title.textContent=titles[view];
   ta.innerHTML=view==='agents'||view==='dashboard'?`<button class="btn gold" onclick="addPerson('agent')">+ Add Agent</button>`:view==='los'?`<button class="btn gold" onclick="addPerson('lo')">+ Add Loan Officer</button>`:view==='teams'?`<button class="btn gold" onclick="teamModal()">+ Add Team</button>`:view==='offices'?`<button class="btn gold" onclick="officeModal()">+ Add Office</button>`:view==='goals'?`<button class="btn gold" onclick="goalModal()">+ Set Goal</button>`:'';
@@ -2611,7 +2611,7 @@ function dropTo(e,s){e.preventDefault();const p=P(e.dataTransfer.getData('id'));
 
 function vTeams(){if(!S.teams.length)return `<div class="card empty">No teams yet. Click + Add Team.</div>`;
   return `<div class="grid3">${S.teams.map(t=>{const mem=S.people.filter(p=>p.teamId===t.id);const o=O(t.officeId);const lead=P(t.leaderId);
-  return `<div class="card"><div class="row"><h3 style="margin:0">${esc(t.name)}</h3><button class="btn sm" style="margin-left:auto" onclick="teamModal('${t.id}')">Edit</button></div>
+  return `<div class="card"><div class="row"><h3 style="margin:0;cursor:pointer" onclick="openTeam('${t.id}')" title="Open team info">${esc(t.name)}</h3><button class="btn sm" style="margin-left:auto" onclick="openTeam('${t.id}')">Team info</button><button class="btn sm" onclick="teamModal('${t.id}')">Edit</button></div>
   <div class="muted" style="font-size:12px;margin:4px 0 12px">${o?esc(o.name):'No office'} · Leader: ${lead?esc(lead.name):'—'} · ${mem.length} members</div>
   <div class="list">${mem.map(p=>`<div class="it"><span style="cursor:pointer" onclick="openPerson('${p.id}')">${esc(p.name)} <span class="muted" style="font-size:12px">${p.type==='lo'?'Loan Officer':''}</span></span><span class="tag st-${p.stage}" style="margin-left:auto">${STAGE_NAMES[p.stage]}</span><button class="del" onclick="P('${p.id}').teamId='';render()">×</button></div>`).join('')||'<div class="muted" style="font-size:12px">No members.</div>'}</div>
   <button class="btn gold sm" style="margin-top:12px;width:100%;justify-content:center" onclick="pickMembers('team','${t.id}')">+ Add agents</button></div>`}).join('')}</div>`}
@@ -2771,8 +2771,29 @@ function finderTheme(){try{document.getElementById('finderFrame')?.contentWindow
 /* ---------- people ---------- */
 function addPerson(type){const p={id:uid(),type,name:type==='lo'?'New Loan Officer':'New Agent',phone:'',email:'',brokerage:'',license:'',deals:'',volume:'',years:'',stage:'Prospecting',teamId:'',officeId:'',sponsorId:'',source:'',notes:[],tasks:[],calls:[],created:Date.now()};
   S.people.unshift(p);save();openPerson(p.id,'details',true);render()}
-function openPerson(id,tab,fresh){openId=id;{const _p=P(id);if(_p&&_p.newLead){_p.newLead=false;save();renderNav();setTimeout(()=>{if(view==='agents')render()},400)}}ptab=tab||'details';calMonth=null;selDay=today();renderSlide(fresh);document.getElementById('slide').classList.add('on');document.getElementById('shade').classList.add('on')}
-function closeSlide(){document.getElementById('slide').classList.remove('on');document.getElementById('shade').classList.remove('on');const p=P(openId);
+function openPerson(id,tab,fresh){TID=null;openId=id;{const _p=P(id);if(_p&&_p.newLead){_p.newLead=false;save();renderNav();setTimeout(()=>{if(view==='agents')render()},400)}}ptab=tab||'details';calMonth=null;selDay=today();renderSlide(fresh);document.getElementById('slide').classList.add('on');document.getElementById('shade').classList.add('on')}
+/* ---------- team slide-out ---------- */
+let TID=null,ttab='info';
+function openTeam(id){openId=null;TID=id;ttab='info';renderTeamSlide();document.getElementById('slide').classList.add('on');document.getElementById('shade').classList.add('on')}
+function setTF(k,val){const t=T(TID);if(!t)return;t[k]=val;if(k==='officeId')S.people.filter(p=>p.teamId===t.id&&!p.officeId).forEach(p=>p.officeId=val);if(k==='leaderId'){const L=P(val);if(L&&!L.teamId)L.teamId=t.id}save();if(k==='name'){const h=document.getElementById('tHd');if(h)h.textContent=val||'Team'}}
+function tfld(t,k,lab,type='text',ph=''){return `<div class="fg"><label>${lab}</label><input type="${type}" value="${esc(t[k]||'')}" placeholder="${ph}" oninput="setTF('${k}',this.value)"></div>`}
+function renderTeamSlide(){const t=T(TID),el=document.getElementById('slide');if(!t){el.innerHTML='';return}
+  const mem=S.people.filter(p=>p.teamId===t.id);t.notes=t.notes||[];
+  const tabs=[['info','Team Information'],['members','Agents ('+mem.length+')'],['notes','Notes'+(t.notes.length?' ('+t.notes.length+')':'')]];
+  let bd='';
+  if(ttab==='info')bd=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 16px">${tfld(t,'name','Team name')}
+    <div class="fg"><label>Office</label><select onchange="setTF('officeId',this.value)"><option value="">— None —</option>${S.offices.map(o=>`<option value="${o.id}" ${t.officeId===o.id?'selected':''}>${esc(o.name)}</option>`).join('')}</select></div>
+    <div class="fg"><label>Team leader</label><select onchange="setTF('leaderId',this.value)"><option value="">— None —</option>${S.people.map(p=>`<option value="${p.id}" ${t.leaderId===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
+    ${tfld(t,'brokerage','Brokerage')}${tfld(t,'phone','Phone','tel')}${tfld(t,'email','Email','email')}${tfld(t,'website','Website','url','https://')}${tfld(t,'address','Address')}${tfld(t,'city','City')}${tfld(t,'state','State')}${tfld(t,'split','Team split','text','e.g. 70/30')}${tfld(t,'volume','Yearly volume','text','$')}${tfld(t,'deals','Deals per year','number')}${tfld(t,'social','Instagram / Facebook')}</div>
+    <div class="fg"><label>About the team</label><textarea rows="4" oninput="setTF('about',this.value)">${esc(t.about||'')}</textarea></div>
+    <div class="muted" style="font-size:12px">Saves as you type.</div>`;
+  if(ttab==='members')bd=`<div class="list">${mem.map(p=>`<div class="it" style="cursor:pointer" onclick="openPerson('${p.id}')"><span>${esc(p.name)}${t.leaderId===p.id?' <span class="tag">Leader</span>':''} <span class="muted" style="font-size:12px">${esc(p.phone||'')}${p.email?' · '+esc(p.email):''}</span></span><span class="tag st-${p.stage}" style="margin-left:auto">${STAGE_NAMES[p.stage]}</span></div>`).join('')||'<div class="muted">No agents yet.</div>'}</div>
+    <button class="btn gold sm" style="margin-top:12px" onclick="pickMembers('team','${t.id}')">+ Add agents</button>`;
+  if(ttab==='notes')bd=`<div class="fg"><textarea id="tnTxt" placeholder="Write a note about this team…"></textarea></div><button class="btn gold" onclick="const x=document.getElementById('tnTxt').value.trim();if(!x)return;T(TID).notes.unshift({id:uid(),text:x,ts:Date.now()});save();renderTeamSlide()">Add Note</button>
+    <div class="list" style="margin-top:14px">${t.notes.map(n=>`<div class="it"><div style="white-space:pre-wrap">${esc(n.text)}<div class="muted" style="font-size:11px">${new Date(n.ts).toLocaleString()}</div></div><button class="del" style="margin-left:auto" onclick="T(TID).notes=T(TID).notes.filter(x=>x.id!=='${n.id}');save();renderTeamSlide()">×</button></div>`).join('')}</div>`;
+  el.innerHTML=`<div class="hd"><div><h2 id="tHd">${esc(t.name)}</h2><div class="muted" style="font-size:12px;margin-top:4px">Team · ${mem.length} agents</div></div><div class="row" style="margin-left:auto">${t.phone?`<a class="btn sm" style="text-decoration:none" href="tel:${esc(t.phone)}">Call</a>`:''}${t.email?`<a class="btn sm" style="text-decoration:none" href="mailto:${esc(t.email)}">Email</a>`:''}<button class="btn sm" onclick="closeSlide()">✕</button></div></div>
+   <div class="tabs">${tabs.map(x=>`<button class="${ttab===x[0]?'on':''}" onclick="ttab='${x[0]}';renderTeamSlide()">${x[1]}</button>`).join('')}</div><div class="bd">${bd}</div>`}
+function closeSlide(){document.getElementById('slide').classList.remove('on');document.getElementById('shade').classList.remove('on');if(TID){TID=null;render();return}const p=P(openId);
   if(p&&!p.name.trim())p.name='Unnamed';openId=null;render()}
 function setF(k,val){const p=P(openId);if(!p)return;if(k==='stage'&&val==='Signed'&&p.stage!=='Signed')p.signedAt=Date.now();p[k]=val;save();
   if(['stage','name'].includes(k))renderSlideHead();renderNav();renderGauges()}
